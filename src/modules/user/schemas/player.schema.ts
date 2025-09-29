@@ -208,6 +208,9 @@ PlayerSchema.methods.revokeRefreshToken = function (): void {
 
 // Method to add blacklisted token
 PlayerSchema.methods.addBlacklistedToken = function (jti: string): void {
+    if (!this.blacklistedTokens || !Array.isArray(this.blacklistedTokens)) {
+        this.blacklistedTokens = [];
+    }
     if (!this.blacklistedTokens.includes(jti)) {
         this.blacklistedTokens.push(jti);
         // Keep only last 50 blacklisted tokens to prevent unlimited growth
@@ -219,6 +222,9 @@ PlayerSchema.methods.addBlacklistedToken = function (jti: string): void {
 
 // Method to check if token is blacklisted
 PlayerSchema.methods.isTokenBlacklisted = function (jti: string): boolean {
+    if (!this.blacklistedTokens || !Array.isArray(this.blacklistedTokens)) {
+        return false;
+    }
     return this.blacklistedTokens.includes(jti);
 };
 

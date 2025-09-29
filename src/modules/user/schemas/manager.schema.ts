@@ -3,6 +3,8 @@ import { Document } from 'mongoose';
 import { ApiProperty } from '@nestjs/swagger';
 import { Player, PlayerDocument } from './player.schema';
 import { Types } from 'mongoose';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 export type ManagerDocument = Manager & Document & PlayerDocument & {
     updateRating(newRating: number): void;
@@ -210,8 +212,8 @@ export class Manager extends Player {
 
 export const ManagerSchema = SchemaFactory.createForClass(Manager);
 
-// Pre-save middleware to validate business email format
-ManagerSchema.pre('save', function (next) {
+// Pre-save middleware to hash password (inherited from Player)
+ManagerSchema.pre('save', async function (next) {
     const manager = this as any; // Use any for mongoose document methods
 
     // Ensure manager role is set
@@ -229,6 +231,16 @@ ManagerSchema.pre('save', function (next) {
         const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
         if (!panRegex.test(manager.panNumber)) {
             return next(new Error('Invalid PAN number format'));
+        }
+    }
+
+    // Hash password if modified (inherited from Player)
+    if (manager.isModified('password') && manager.password) {
+        try {
+            const saltRounds = 12;
+            manager.password = await bcrypt.hash(manager.password, saltRounds);
+        } catch (error) {
+            return next(error);
         }
     }
 
@@ -286,6 +298,82 @@ ManagerSchema.methods.canCreateVenue = function (): boolean {
 
     const limit = limits[this.subscriptionPlan as keyof typeof limits] || 1;
     return this.totalVenues < limit;
+};
+
+// ========== Inherited Player Methods ==========
+// Method to compare password (inherited from Player)
+ManagerSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
+    const manager = this as ManagerDocument;
+    if (!manager.password) return false;
+    return bcrypt.compare(candidatePassword, manager.password);
+};
+
+// Method to generate OTP (inherited from Player)
+ManagerSchema.methods.generateOTP = function (): string {
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    this.otp = otp;
+    this.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    return otp;
+};
+
+// Method to verify OTP (inherited from Player)
+ManagerSchema.methods.verifyOTP = function (candidateOTP: string): boolean {
+    if (!this.otp || !this.otpExpiry) return false;
+    if (new Date() > this.otpExpiry) return false;
+    return this.otp === candidateOTP;
+};
+
+// Method to clear OTP (inherited from Player)
+ManagerSchema.methods.clearOTP = function (): void {
+    this.otp = undefined;
+    this.otpExpiry = undefined;
+};
+
+// Method to generate refresh token (inherited from Player)
+ManagerSchema.methods.generateRefreshToken = function (): string {
+    const refreshToken = crypto.randomBytes(32).toString('hex');
+    const saltRounds = 12;
+
+    // Hash the refresh token before storing
+    this.refreshToken = bcrypt.hashSync(refreshToken, saltRounds);
+    this.refreshTokenExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+    return refreshToken; // Return the plain token to send to client
+};
+
+// Method to validate refresh token (inherited from Player)
+ManagerSchema.methods.validateRefreshToken = function (candidateToken: string): boolean {
+    if (!this.refreshToken || !this.refreshTokenExpiry) return false;
+    if (new Date() > this.refreshTokenExpiry) return false;
+    return bcrypt.compareSync(candidateToken, this.refreshToken);
+};
+
+// Method to revoke refresh token (inherited from Player)
+ManagerSchema.methods.revokeRefreshToken = function (): void {
+    this.refreshToken = undefined;
+    this.refreshTokenExpiry = undefined;
+};
+
+// Method to add blacklisted token (inherited from Player)
+ManagerSchema.methods.addBlacklistedToken = function (jti: string): void {
+    if (!this.blacklistedTokens || !Array.isArray(this.blacklistedTokens)) {
+        this.blacklistedTokens = [];
+    }
+    if (!this.blacklistedTokens.includes(jti)) {
+        this.blacklistedTokens.push(jti);
+        // Keep only last 50 blacklisted tokens to prevent unlimited growth
+        if (this.blacklistedTokens.length > 50) {
+            this.blacklistedTokens = this.blacklistedTokens.slice(-50);
+        }
+    }
+};
+
+// Method to check if token is blacklisted (inherited from Player)
+ManagerSchema.methods.isTokenBlacklisted = function (jti: string): boolean {
+    if (!this.blacklistedTokens || !Array.isArray(this.blacklistedTokens)) {
+        return false;
+    }
+    return this.blacklistedTokens.includes(jti);
 };
 
 // Indexes for better query performance
