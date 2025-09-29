@@ -12,9 +12,9 @@ import {
     HttpStatus,
     HttpCode
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { VenueService } from '../services/venue.service';
-import { CreateVenueDto, UpdateVenueDto, VenueQueryDto, RateVenueDto } from '../dto/venue.dto';
+import { CreateVenueDto, UpdateVenueDto, VenueQueryDto, RateVenueDto, UpdateVenueStatusDto, VenueVerificationDto } from '../dto/venue.dto';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
 import { Roles, UserRole } from '../../../auth/decorators/roles.decorator';
@@ -23,7 +23,7 @@ import { VenueDocument } from '../schemas/venue.schema';
 @ApiTags('Venues')
 @Controller('venues')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 export class VenueController {
     constructor(private readonly venueService: VenueService) { }
 
@@ -44,6 +44,7 @@ export class VenueController {
         status: HttpStatus.FORBIDDEN,
         description: 'Access denied - Manager role required'
     })
+    @ApiBody({ type: CreateVenueDto })
     async create(@Body() createVenueDto: CreateVenueDto, @Req() req: any): Promise<VenueDocument> {
         return this.venueService.create(createVenueDto, req.user.id);
     }
@@ -178,6 +179,7 @@ export class VenueController {
         status: HttpStatus.BAD_REQUEST,
         description: 'Invalid update data'
     })
+    @ApiBody({ type: UpdateVenueDto })
     async update(
         @Param('id') id: string,
         @Body() updateVenueDto: UpdateVenueDto,
@@ -204,12 +206,13 @@ export class VenueController {
         status: HttpStatus.FORBIDDEN,
         description: 'Access denied - Manager role or venue ownership required'
     })
+    @ApiBody({ type: UpdateVenueStatusDto })
     async updateStatus(
         @Param('id') id: string,
-        @Body('isActive') isActive: boolean,
+        @Body() updateStatusDto: UpdateVenueStatusDto,
         @Req() req: any
     ): Promise<VenueDocument> {
-        return this.venueService.updateStatus(id, isActive ? 'active' : 'inactive', req.user.id);
+        return this.venueService.updateStatus(id, updateStatusDto.isActive ? 'active' : 'inactive', req.user.id);
     }
 
     @Post(':id/rate')
@@ -234,6 +237,7 @@ export class VenueController {
         status: HttpStatus.BAD_REQUEST,
         description: 'Invalid rating data or already rated'
     })
+    @ApiBody({ type: RateVenueDto })
     async rateVenue(
         @Param('id') id: string,
         @Body() rateVenueDto: RateVenueDto,
@@ -260,10 +264,10 @@ export class VenueController {
         status: HttpStatus.FORBIDDEN,
         description: 'Access denied - Admin role required'
     })
+    @ApiBody({ type: VenueVerificationDto })
     async verifyVenue(
         @Param('id') id: string,
-        @Body('isVerified') isVerified: boolean,
-        @Body('verificationNotes') verificationNotes?: string,
+        @Body() verificationDto: VenueVerificationDto,
         @Req() req?: any
     ): Promise<VenueDocument> {
         return this.venueService.verifyVenue(id, req.user.id);

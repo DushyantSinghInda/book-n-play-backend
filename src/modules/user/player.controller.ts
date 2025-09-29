@@ -18,7 +18,8 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
-  ApiParam
+  ApiParam,
+  ApiBody
 } from '@nestjs/swagger';
 import { PlayerService } from './player.service';
 import {
@@ -48,6 +49,7 @@ export class PlayerController {
   })
   @ApiResponse({ status: 409, description: 'Player already exists' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiBody({ type: CreatePlayerDto })
   async register(@Body() createPlayerDto: CreatePlayerDto): Promise<PlayerResponseDto> {
     return this.playerService.create(createPlayerDto);
   }
@@ -66,6 +68,7 @@ export class PlayerController {
     }
   })
   @ApiResponse({ status: 429, description: 'Too many OTP requests' })
+  @ApiBody({ type: LoginWithOTPDto })
   async sendOTP(@Body() loginWithOTPDto: LoginWithOTPDto): Promise<{ message: string; otpSent: boolean }> {
     return this.playerService.sendOTP(loginWithOTPDto);
   }
@@ -84,6 +87,7 @@ export class PlayerController {
     }
   })
   @ApiResponse({ status: 401, description: 'Invalid or expired OTP' })
+  @ApiBody({ type: VerifyOTPDto })
   async verifyOTP(@Body() verifyOTPDto: VerifyOTPDto): Promise<{ player: PlayerResponseDto; accessToken?: string }> {
     return this.playerService.verifyOTP(verifyOTPDto);
   }
@@ -102,6 +106,7 @@ export class PlayerController {
     }
   })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  @ApiBody({ type: LoginWithPasswordDto })
   async login(@Body() loginWithPasswordDto: LoginWithPasswordDto): Promise<{ player: PlayerResponseDto; accessToken?: string }> {
     return this.playerService.loginWithPassword(loginWithPasswordDto);
   }
@@ -129,6 +134,7 @@ export class PlayerController {
   })
   @ApiResponse({ status: 404, description: 'Player not found' })
   @ApiResponse({ status: 409, description: 'Email already exists' })
+  @ApiBody({ type: UpdatePlayerDto })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   async updateProfile(
@@ -153,6 +159,7 @@ export class PlayerController {
   })
   @ApiResponse({ status: 401, description: 'Current password is incorrect' })
   @ApiResponse({ status: 404, description: 'Player not found' })
+  @ApiBody({ type: ChangePasswordDto })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   async changePassword(

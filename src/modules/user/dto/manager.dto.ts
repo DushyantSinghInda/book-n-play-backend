@@ -301,3 +301,24 @@ export class ManagerStatsDto {
     @ApiProperty({ example: 125000, description: 'Total bookings processed' })
     totalBookings: number;
 }
+
+// Update Verification Status DTO
+export class UpdateVerificationStatusDto {
+    @ApiProperty({
+        example: 'verified',
+        description: 'New verification status',
+        enum: ['pending', 'in_review', 'verified', 'rejected']
+    })
+    @IsString()
+    @IsEnum(['pending', 'in_review', 'verified', 'rejected'])
+    status: string;
+
+    @ApiProperty({
+        example: 'All documents verified successfully',
+        description: 'Optional verification notes',
+        required: false
+    })
+    @IsOptional()
+    @IsString()
+    notes?: string;
+}

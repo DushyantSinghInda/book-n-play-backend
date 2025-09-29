@@ -18,7 +18,8 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
-  ApiParam
+  ApiParam,
+  ApiBody
 } from '@nestjs/swagger';
 import { ManagerService } from './manager.service';
 import {
@@ -30,7 +31,8 @@ import {
   RateManagerDto,
   ManagerResponseDto,
   ManagerListResponseDto,
-  ManagerStatsDto
+  ManagerStatsDto,
+  UpdateVerificationStatusDto
 } from './dto/manager.dto';
 
 @ApiTags('Managers')
@@ -47,6 +49,7 @@ export class ManagerController {
   })
   @ApiResponse({ status: 409, description: 'Manager already exists (mobile/email/PAN conflict)' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiBody({ type: CreateManagerDto })
   async register(@Body() createManagerDto: CreateManagerDto): Promise<ManagerResponseDto> {
     return this.managerService.create(createManagerDto);
   }
@@ -74,6 +77,7 @@ export class ManagerController {
   })
   @ApiResponse({ status: 404, description: 'Manager not found' })
   @ApiResponse({ status: 409, description: 'Email or PAN already exists' })
+  @ApiBody({ type: UpdateManagerDto })
   // @UseGuards(AuthGuard) // TODO: Implement authentication guard
   async updateProfile(
     @Param('id') id: string,
@@ -92,6 +96,7 @@ export class ManagerController {
   })
   @ApiResponse({ status: 404, description: 'Manager not found' })
   @ApiResponse({ status: 400, description: 'Invalid bank details' })
+  @ApiBody({ type: BankAccountDetailsDto })
   // @UseGuards(AuthGuard) // TODO: Implement authentication guard
   async updateBankDetails(
     @Param('id') id: string,
@@ -110,6 +115,7 @@ export class ManagerController {
   })
   @ApiResponse({ status: 404, description: 'Manager not found' })
   @ApiResponse({ status: 400, description: 'Invalid document type' })
+  @ApiBody({ type: UploadDocumentDto })
   // @UseGuards(AuthGuard) // TODO: Implement authentication guard
   async uploadDocument(
     @Param('id') id: string,
@@ -127,6 +133,7 @@ export class ManagerController {
   })
   @ApiResponse({ status: 404, description: 'Manager not found' })
   @ApiResponse({ status: 403, description: 'Admin access required' })
+  @ApiBody({ type: VerifyManagerDto })
   // @UseGuards(AdminGuard) // TODO: Implement admin guard
   async verifyManager(
     @Body() verifyManagerDto: VerifyManagerDto,
@@ -147,6 +154,7 @@ export class ManagerController {
   })
   @ApiResponse({ status: 404, description: 'Manager not found' })
   @ApiResponse({ status: 403, description: 'Cannot rate unverified manager' })
+  @ApiBody({ type: RateManagerDto })
   // @UseGuards(AuthGuard) // TODO: Implement authentication guard
   async rateManager(
     @Param('id') id: string,
@@ -239,12 +247,13 @@ export class ManagerController {
     type: ManagerResponseDto
   })
   @ApiResponse({ status: 404, description: 'Manager not found' })
+  @ApiBody({ type: UpdateVerificationStatusDto })
   // @UseGuards(AdminGuard) // TODO: Implement admin guard
   async updateVerificationStatus(
     @Param('id') id: string,
-    @Body() body: { status: string; notes?: string }
+    @Body() updateStatusDto: UpdateVerificationStatusDto
   ): Promise<ManagerResponseDto> {
-    return this.managerService.updateVerificationStatus(id, body.status, body.notes);
+    return this.managerService.updateVerificationStatus(id, updateStatusDto.status, updateStatusDto.notes);
   }
 
   @Post('deactivate/:id')

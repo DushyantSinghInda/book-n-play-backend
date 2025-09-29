@@ -81,9 +81,8 @@ export class AuthService {
     }
 
     if (user && user.password && await bcrypt.compare(password, user.password)) {
-      // Remove password from returned user object
-      const { password: _, ...result } = user.toObject();
-      return result as Player | Manager;
+      // Return the document itself (with methods), not the plain object
+      return user;
     }
 
     return null;

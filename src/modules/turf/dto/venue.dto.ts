@@ -522,3 +522,22 @@ export class RateVenueDto {
     @IsString()
     comment?: string;
 }
+
+// Update Venue Status DTO
+export class UpdateVenueStatusDto {
+    @ApiProperty({ example: true, description: 'Whether the venue should be active' })
+    @IsBoolean()
+    isActive: boolean;
+}
+
+// Venue Verification DTO
+export class VenueVerificationDto {
+    @ApiProperty({ example: true, description: 'Whether the venue is verified' })
+    @IsBoolean()
+    isVerified: boolean;
+
+    @ApiProperty({ example: 'Venue meets all requirements', description: 'Verification notes', required: false })
+    @IsOptional()
+    @IsString()
+    verificationNotes?: string;
+}

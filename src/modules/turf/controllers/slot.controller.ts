@@ -12,7 +12,7 @@ import {
     HttpStatus,
     HttpCode
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { SlotService } from '../services/slot.service';
 import {
     CreateSlotDto,
@@ -32,7 +32,7 @@ import { SlotDocument } from '../schemas/slot.schema';
 @ApiTags('Slots')
 @Controller('slots')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 export class SlotController {
     constructor(private readonly slotService: SlotService) { }
 
@@ -53,6 +53,7 @@ export class SlotController {
         status: HttpStatus.FORBIDDEN,
         description: 'Access denied - Manager role required or venue permission denied'
     })
+    @ApiBody({ type: CreateSlotDto })
     async create(@Body() createSlotDto: CreateSlotDto, @Req() req: any): Promise<SlotDocument> {
         return this.slotService.create(createSlotDto, req.user.id);
     }
@@ -74,6 +75,7 @@ export class SlotController {
         status: HttpStatus.FORBIDDEN,
         description: 'Access denied - Manager role required or venue permission denied'
     })
+    @ApiBody({ type: CreateBulkSlotsDto })
     async createBulk(@Body() createBulkSlotsDto: CreateBulkSlotsDto, @Req() req: any): Promise<SlotDocument[]> {
         return this.slotService.createBulk(createBulkSlotsDto, req.user.id);
     }
@@ -248,6 +250,7 @@ export class SlotController {
         status: HttpStatus.BAD_REQUEST,
         description: 'Invalid update data or cannot modify booked slot'
     })
+    @ApiBody({ type: UpdateSlotDto })
     async update(
         @Param('id') id: string,
         @Body() updateSlotDto: UpdateSlotDto,
@@ -278,6 +281,7 @@ export class SlotController {
         status: HttpStatus.BAD_REQUEST,
         description: 'Slot not available for booking'
     })
+    @ApiBody({ type: BookSlotDto })
     async bookSlot(
         @Param('id') id: string,
         @Body() bookSlotDto: BookSlotDto,
@@ -308,6 +312,7 @@ export class SlotController {
         status: HttpStatus.BAD_REQUEST,
         description: 'Slot not booked or cannot be cancelled'
     })
+    @ApiBody({ type: CancelBookingDto })
     async cancelBooking(
         @Param('id') id: string,
         @Body() cancelBookingDto: CancelBookingDto,
@@ -338,6 +343,7 @@ export class SlotController {
         status: HttpStatus.BAD_REQUEST,
         description: 'No booking found for this slot'
     })
+    @ApiBody({ type: UpdatePaymentStatusDto })
     async updatePaymentStatus(
         @Param('id') id: string,
         @Body() updatePaymentDto: UpdatePaymentStatusDto,
